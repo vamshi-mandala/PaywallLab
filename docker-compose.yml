@@ -1,0 +1,73 @@
+version: "3.9"
+
+services:
+  flipt:
+    image: flipt/flipt:latest
+    container_name: paywalllab-flipt
+    ports:
+      - "8080:8080"   # UI + REST API
+      - "9000:9000"   # gRPC
+    environment:
+      - FLIPT_STORAGE_TYPE=local
+      - FLIPT_LOG_LEVEL=warn
+    volumes:
+      - flipt-data:/var/opt/flipt
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: paywalllab-postgres
+    environment:
+      - POSTGRES_USER=paywalllab
+      - POSTGRES_PASSWORD=paywalllab
+      - POSTGRES_DB=paywalllab
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./edge-api/migrations:/docker-entrypoint-initdb.d
+
+  redis:
+    image: redis:7-alpine
+    container_name: paywalllab-redis
+    ports:
+      - "6379:6379"
+
+  edge-api:
+    build: ./edge-api
+    container_name: paywalllab-edge-api
+    depends_on:
+      - flipt
+      - postgres
+      - redis
+    environment:
+      - FLIPT_ADDR=http://flipt:8080
+      - DATABASE_URL=postgres://paywalllab:paywalllab@postgres:5432/paywalllab?sslmode=disable
+      - REDIS_ADDR=redis:6379
+      - PORT=8090
+    ports:
+      - "8090:8090"
+
+  variant-generator:
+    build: ./variant-generator
+    container_name: paywalllab-variant-generator
+    depends_on:
+      - flipt
+    environment:
+      - FLIPT_ADDR=http://flipt:8080
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    ports:
+      - "8091:8091"
+
+  dashboard:
+    build: ./dashboard
+    container_name: paywalllab-dashboard
+    depends_on:
+      - edge-api
+    environment:
+      - NEXT_PUBLIC_EDGE_API_URL=http://localhost:8090
+    ports:
+      - "3000:3000"
+
+volumes:
+  flipt-data:
+  pg-data:
