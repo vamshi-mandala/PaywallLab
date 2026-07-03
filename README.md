@@ -93,7 +93,10 @@ Ramps to a sustained 5,000 req/s against the `/variant` endpoint using k6's cons
 
 ```html
 <script>
-  fetch("https://your-paywalllab-host/variant?flag=paywall_pricing&entity_id=" + userId)
+  fetch(
+    "https://your-paywalllab-host/variant?flag=paywall_pricing&entity_id=" +
+      userId,
+  )
     .then((r) => r.json())
     .then((v) => renderPaywall(v.attachment));
 </script>
@@ -104,7 +107,3 @@ Ramps to a sustained 5,000 req/s against the `/variant` endpoint using k6's cons
 - Flipt's REST evaluation API paths in `edge-api/flipt.go` and `variant-generator/flipt_admin.go` are written against Flipt's documented shape but **should be verified against the exact Flipt version you deploy** before you demo this — Flipt's API surface has shifted across releases (v1 REST vs OFREP).
 - This code hasn't been compiled in this environment (no Go toolchain available here) — run `go build ./...` in each service locally before you push, and fix anything that doesn't match your Flipt version's actual API.
 - No auth on any endpoint yet. Fine for a portfolio demo, not for anything real — add an API key check on `edge-api` before you put a real domain behind it.
-
-## Resume line
-
-> PaywallLab — Open-source A/B testing engine that auto-generates paywall variants with the OpenAI API and serves them via a Golang edge API (load-tested to 5K req/s); Next.js analytics dashboard tracks conversion lift per variant. github.com/YOUR_USERNAME/PaywallLab | live demo
